@@ -33,21 +33,21 @@ jobs:
           --health-retries=20
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "17"
           cache: maven
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "20"
           cache: npm
           cache-dependency-path: frontend/survey-frontend/package-lock.json
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: pip
@@ -55,7 +55,21 @@ jobs:
 
       - name: Build backend
         working-directory: backend/swe642
-        run: mvn -B -q -DskipTests package
+        # Maven Central sometimes rate-limits shared GitHub runners (HTTP 429).
+        # Maven retries each download itself (honouring Retry-After), and the
+        # whole build is retried a few times with a growing pause.
+        run: |
+          for attempt in 1 2 3 4; do
+            if mvn -B -q -DskipTests \
+                 -Daether.connector.http.retryHandler.count=5 \
+                 -Daether.connector.http.retryHandler.serviceUnavailable=429,503 \
+                 package; then
+              exit 0
+            fi
+            echo "Maven build failed (attempt $attempt), retrying in $((attempt * 20))s"
+            sleep $((attempt * 20))
+          done
+          exit 1
 
       - name: Start backend (Spring Boot on :8080)
         working-directory: backend/swe642
@@ -103,7 +117,7 @@ jobs:
 
       - name: Upload HTML report and failure screenshots
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: selenium-report-${{ matrix.browser }}
           path: selenium-tests/reports/

@@ -56,6 +56,16 @@ npm run serve
 
 Frontend communicates with backend at `http://localhost:8080`.
 
+## Testing
+
+End-to-end browser tests live in [`selenium-tests/`](selenium-tests/): Python, PyTest and Selenium WebDriver, organized with the page object pattern. The 20 tests cover creating, viewing, editing and deleting surveys, required fields, bad input and the empty list. GitHub Actions runs them in headless Chrome and Firefox on every push, and uploads an HTML report with a screenshot of each failure.
+
+```bash
+cd selenium-tests
+pip install -r requirements.txt
+pytest --browser chrome   # or: --browser firefox
+```
+
 ## Key Features
 
 - **Form validation** — Required fields, email format, phone (XXX-XXX-XXXX), ZIP code (5-digit)
